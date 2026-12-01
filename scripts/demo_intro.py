@@ -159,7 +159,7 @@ seg = "".join(
 CSS = """
 .head h1{margin:40px 0 14px}
 .head .lead{max-width:40em}
-.verdict{margin:32px 0 0;border:1px solid var(--rule);border-radius:16px;background:#fbfaf6;overflow:hidden}
+.verdict{margin:32px 0 0;border:1px solid var(--rule);border-radius:16px;background:#f7f7f5;overflow:hidden}
 .vhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;
 padding:18px 24px;border-bottom:1px solid var(--rule)}
 .vhead h2{all:unset;font:400 22px/1.2 var(--serif)}
@@ -219,13 +219,13 @@ border-bottom:1px solid var(--rule-soft)}
 .side pre{font-size:12px;margin:6px 0 0}
 .note{color:var(--ink-2);font-size:15px;max-width:44em;margin-top:14px}
 .gaterules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.gaterules div{border:1px solid var(--rule);border-radius:16px;padding:20px 22px;background:#fbfaf6}
+.gaterules div{border:1px solid var(--rule);border-radius:16px;padding:20px 22px;background:#f7f7f5}
 .gaterules div.partial{border-style:dashed}
 .gaterules b{display:block;font:400 34px/1 var(--serif);margin-bottom:8px}
 .gaterules h3{margin:0 0 6px;font:500 15px/1.3 var(--sans)}
 .gaterules p{margin:0;font-size:14px;color:var(--ink-2)}
 .seg{display:flex;width:fit-content;max-width:100%;flex-wrap:wrap;gap:2px;padding:3px;border:1px solid var(--rule);
-border-radius:999px;margin:0 0 16px;background:#fbfaf6}
+border-radius:999px;margin:0 0 16px;background:#f7f7f5}
 .seg button{min-height:34px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--ink-2);
 font:500 14px/1 var(--sans);cursor:pointer}
 .seg button span{font-weight:400;opacity:.8}

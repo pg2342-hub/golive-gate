@@ -82,7 +82,7 @@ def render(data: dict[str, Any], title: str = "", heading: str = "") -> str:
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f4f2ec">
+<meta name="theme-color" content="#ffffff">
 <title>{e(title)}</title>
 <style>{_CSS}</style></head><body><main>
 <h1>{e(heading)} <span class="decision {decision_class}">{_LABEL[decision]}</span></h1>
@@ -101,7 +101,7 @@ def render(data: dict[str, Any], title: str = "", heading: str = "") -> str:
 
 # Warm paper, warm ink, one evergreen accent. GO is the only green moment; NO-GO is solid ink.
 _CSS = """
-:root{--paper:#f4f2ec;--ink:#1b1a17;--ink-2:#57544c;--rule:rgb(27 26 23/.14);--green:#24513c;--wash:#dce6dc;
+:root{--paper:#ffffff;--ink:#1b1a17;--ink-2:#57544c;--rule:rgb(27 26 23/.14);--green:#24513c;--wash:#dce6dc;
 --serif:"Libre Caslon Display",Georgia,serif;--sans:"General Sans","Helvetica Neue",Arial,sans-serif;
 --mono:"Red Hat Mono",ui-monospace,Menlo,monospace;color-scheme:light}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.6 var(--sans)}
