@@ -1,0 +1,17 @@
+# 100 cases imported from 400 logged conversations (see README.md), replayed against the
+# tool results recorded when each conversation happened.
+cases: cases.jsonl
+checks: checks:checks
+gate: gate.yml
+runs: 3
+
+# The release gate replays recorded replies from real Claude agents (recordings/), so CI
+# gates them for free. Point base or candidate at agent:current or agent:candidate to call
+# the model again (needs ANTHROPIC_API_KEY).
+agent: cassette:recordings/current.jsonl
+release:
+  base: cassette:recordings/current.jsonl
+  candidate: cassette:recordings/candidate.jsonl
+  protect: [risky]
+  max_regressions: 3
+  max_cost_increase: 0.10

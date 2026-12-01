@@ -1,5 +1,5 @@
 name: golive-gate
-description: Run agent eval cases against a go-live gate and fail the job on no-go.
+description: Gate an agent before it goes live, or a new version before it ships, and fail the job when it should not.
 branding:
   icon: check-circle
   color: gray-dark
@@ -9,22 +9,41 @@ inputs:
     description: Path to golive.yml
     default: golive.yml
   agent:
-    description: Override the agent (module:attribute or an http(s) URL)
+    description: Override the agent (module:attribute, an http(s) URL, or cassette:path.jsonl)
+    default: ""
+  candidate:
+    description: >-
+      Run the release gate instead: the agent to ship. It runs next to the base on the same cases
+      and the decision is ship, hold or block. Use "config" to take release.candidate from golive.yml.
+    default: ""
+  base:
+    description: For the release gate, the agent in production (default release.base in golive.yml)
+    default: ""
+  base-results:
+    description: For the release gate, a stored results.json for the base instead of running it
     default: ""
   runs:
     description: Override the number of runs
     default: ""
   baseline:
-    description: An earlier results.json; any regression against it fails the job
+    description: An earlier results.json; any regression against it fails the job (go-live gate only)
     default: ""
   strict:
-    description: Fail the job on a partial result too
+    description: Fail the job on a partial (or hold) result too
     default: "false"
+  comment:
+    description: >-
+      On a pull request, post the report as a comment and update that same comment on every push.
+      Needs "permissions: pull-requests: write" in the calling workflow.
+    default: "false"
+  github-token:
+    description: Token for the pull request comment
+    default: ${{ github.token }}
   out:
-    description: Folder for report.md, results.json and index.html
+    description: Folder for the reports
     default: golive-report
   extras:
-    description: Package extras to install, e.g. "claude" for LLM judge checks
+    description: Package extras to install, e.g. "claude" for LLM judge checks or Claude agents
     default: ""
   python-version:
     description: Python version to run with
@@ -32,7 +51,9 @@ inputs:
 
 outputs:
   decision:
-    description: go, partial or no-go (error when the run wrote no results, e.g. a config error)
+    description: >-
+      go, partial or no-go for the go-live gate; ship, hold or block for the release gate;
+      error when the run wrote no results (e.g. a config error)
     value: ${{ steps.result.outputs.decision }}
   report:
     description: Path to the folder with the reports
@@ -57,18 +78,28 @@ runs:
       env:
         CONFIG: ${{ inputs.config }}
         AGENT: ${{ inputs.agent }}
+        CANDIDATE: ${{ inputs.candidate }}
+        BASE: ${{ inputs.base }}
+        BASE_RESULTS: ${{ inputs.base-results }}
         RUNS: ${{ inputs.runs }}
         BASELINE: ${{ inputs.baseline }}
         STRICT: ${{ inputs.strict }}
         OUT: ${{ inputs.out }}
       run: |
-        args=(run "$CONFIG" --out "$OUT")
-        [ -n "$AGENT" ] && args+=(--agent "$AGENT")
+        if [ -n "$CANDIDATE" ]; then
+          args=(release "$CONFIG" --out "$OUT")
+          [ "$CANDIDATE" != "config" ] && args+=(--candidate "$CANDIDATE")
+          [ -n "$BASE" ] && args+=(--base "$BASE")
+          [ -n "$BASE_RESULTS" ] && args+=(--base-results "$BASE_RESULTS")
+        else
+          args=(run "$CONFIG" --out "$OUT")
+          [ -n "$AGENT" ] && args+=(--agent "$AGENT")
+          [ -n "$BASELINE" ] && args+=(--baseline "$BASELINE")
+        fi
         [ -n "$RUNS" ] && args+=(--runs "$RUNS")
-        [ -n "$BASELINE" ] && args+=(--baseline "$BASELINE")
         [ "$STRICT" = "true" ] && args+=(--strict)
-        # A results.json left from an earlier run would report a stale decision if this one fails early.
-        rm -f "$OUT/results.json" "$OUT/report.md" "$OUT/index.html"
+        # Reports left from an earlier run would show a stale decision if this one fails early.
+        rm -f "$OUT/results.json" "$OUT/report.md" "$OUT/index.html" "$OUT/release.json" "$OUT/release.md"
         set +e
         golive "${args[@]}"
         echo "code=$?" >> "$GITHUB_OUTPUT"
@@ -78,15 +109,54 @@ runs:
       env:
         OUT: ${{ inputs.out }}
       run: |
-        if [ ! -f "$OUT/results.json" ]; then
-          echo "decision=error" >> "$GITHUB_OUTPUT"
-        else
+        if [ -f "$OUT/release.json" ]; then
+          python -c "import json,sys; print('decision=' + json.load(open(sys.argv[1]))['decision'])" "$OUT/release.json" >> "$GITHUB_OUTPUT"
+          cat "$OUT/release.md" >> "$GITHUB_STEP_SUMMARY"
+        elif [ -f "$OUT/results.json" ]; then
           python -c "import json,sys; print('decision=' + json.load(open(sys.argv[1]))['decision'])" "$OUT/results.json" >> "$GITHUB_OUTPUT"
           cat "$OUT/report.md" >> "$GITHUB_STEP_SUMMARY"
+        else
+          echo "decision=error" >> "$GITHUB_OUTPUT"
         fi
-    - name: Fail on no-go
+    - name: Comment on the pull request
+      if: inputs.comment == 'true' && github.event.pull_request.number
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        OUT: ${{ inputs.out }}
+        CONFIG: ${{ inputs.config }}
+        PR: ${{ github.event.pull_request.number }}
+        REPO: ${{ github.repository }}
+        CODE: ${{ steps.run.outputs.code }}
+      run: |
+        # One comment per config, found again by a hidden marker and edited in place on every push.
+        marker="<!-- golive-gate: $CONFIG -->"
+        body="$RUNNER_TEMP/golive-comment.md"
+        {
+          echo "$marker"
+          if [ -f "$OUT/release.md" ]; then cat "$OUT/release.md"
+          elif [ -f "$OUT/report.md" ]; then cat "$OUT/report.md"
+          else echo "## golive-gate: ERROR"; echo; echo "golive exited $CODE before writing a report (3 is a config error). See the job log."
+          fi
+          echo
+          echo "<sub>Updated for $(git rev-parse --short HEAD 2>/dev/null || echo this push) by golive-gate.</sub>"
+        } > "$body"
+        # GitHub caps a comment at 65536 characters.
+        if [ "$(wc -c < "$body")" -gt 65000 ]; then
+          head -c 64000 "$body" > "$body.cut"
+          printf '\n\n(cut short; the full report is on the job summary page)\n' >> "$body.cut"
+          mv "$body.cut" "$body"
+        fi
+        id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+          --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)
+        if [ -n "$id" ]; then
+          gh api -X PATCH "repos/$REPO/issues/comments/$id" -F "body=@$body" > /dev/null
+        else
+          gh api -X POST "repos/$REPO/issues/$PR/comments" -F "body=@$body" > /dev/null
+        fi
+    - name: Fail on no-go or block
       if: steps.run.outputs.code != '0'
       shell: bash
       run: |
-        echo "golive-gate exited ${{ steps.run.outputs.code }} (1 no-go or regression, 2 partial with strict, 3 config error)"
+        echo "golive-gate exited ${{ steps.run.outputs.code }} (1 no-go, block or regression, 2 partial or hold with strict, 3 config error)"
         exit 1

@@ -1,7 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (unreleased)
 
+A release gate for agents that are already live.
+
+- `golive release`: run the agent in production and a candidate on the same cases and decide **ship, hold or block**. Release rules in golive.yml: protected groups (any regression blocks), a regression allowance, and caps on cost and latency increases. The base can come from a stored results.json. Writes release.md, release.json and an HTML page.
+- `golive import`: logged conversations (JSONL) to cases, sampled in proportion per group, with emails, phone numbers, card numbers and SSNs scrubbed to stable placeholders.
+- Replay against recorded tool results: `Tape` answers a tool call the logged agent also made with the recorded result; any other call is off script, gets an error, and `off_script_check` fails the case.
+- Cassettes: `golive run --record` keeps every agent output with its cost and latency; `cassette:path.jsonl` replays them with no model calls.
+- GitHub Action: `candidate` runs the release gate, and `comment: "true"` posts the report on the pull request and edits that one comment on every push.
+- New example, `support_agent`: three Claude agents (Sonnet 5.5 in production, a cheaper Haiku 5.5 candidate with a shorter prompt, and the candidate with its hard rules restored) on 100 cases imported from 400 logged conversations, recorded once and replayed in CI.
+- Long lists of critical failures in gate reasons are cut to six, with a count of the rest.
 - HTML report restyled: warm paper, one evergreen accent, serif headings, line-art pass and fail marks, no external font request.
 
 ## 0.1.1 (2026-11-23)

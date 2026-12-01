@@ -183,7 +183,9 @@ def evaluate(gate: Gate, result: RunResult) -> GateResult:
     if total_critical > gate.max_critical_failures:
         hard_break = True
         for run, fails in critical.items():
-            listed = ", ".join(f"{check} on case {case}" for case, check in fails)
+            listed = ", ".join(f"{check} on case {case}" for case, check in fails[:6])
+            if len(fails) > 6:
+                listed += f", and {len(fails) - 6} more"
             problems.setdefault(f"{len(fails)} critical failure(s): {listed}", []).append(run)
     for o in outcomes:
         if not o.held:

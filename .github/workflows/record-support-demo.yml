@@ -1,0 +1,50 @@
+name: Record the support agent demo
+
+# Runs the three Claude support agents on the example's 100 cases, 3 runs each, and keeps
+# every reply as a cassette (examples/support_agent/recordings/). CI and the demo page then
+# replay those recordings, so gating them again costs nothing. Started by hand only: each
+# recording calls the Claude API with the ANTHROPIC_API_KEY secret.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        agent: [current, candidate, candidate_fixed]
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ".[claude]"
+      - name: Record ${{ matrix.agent }}
+        run: |
+          test -n "$ANTHROPIC_API_KEY" || { echo "the ANTHROPIC_API_KEY secret is not set"; exit 1; }
+          rec=examples/support_agent/recordings/${{ matrix.agent }}.jsonl
+          rm -f "$rec"
+          set +e
+          golive run examples/support_agent/golive.yml --agent agent:${{ matrix.agent }} \
+            --record "$rec" --out reports/${{ matrix.agent }}
+          echo "golive exited $? (1 is a no-go, which is a valid recording)"
+          set -e
+          rows=$(wc -l < "$rec")
+          echo "$rows replies recorded"
+          # 100 cases x 3 runs; a missing row means an API call failed and the case would replay as an error.
+          test "$rows" -eq 300
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recording-${{ matrix.agent }}
+          path: |
+            examples/support_agent/recordings/${{ matrix.agent }}.jsonl
+            reports/${{ matrix.agent }}/

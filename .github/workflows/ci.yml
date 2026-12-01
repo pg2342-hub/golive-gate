@@ -64,6 +64,22 @@ jobs:
           test $? -eq 1 || exit 1
           set -e; python scripts/expect.py reports/voice-v1/results.json no-go
           golive diff reports/voice-v1/results.json reports/voice-v2/results.json
+      - name: Support agent example (replay against recorded tool results)
+        run: |
+          golive run examples/support_agent/golive.yml --agent agent:policy_agent --runs 1 --out reports/support-policy
+          set +e; golive run examples/support_agent/golive.yml --agent agent:refund_everything --runs 1 --out reports/support-naive
+          test $? -eq 1 || exit 1
+          set -e; python scripts/expect.py reports/support-naive/results.json no-go
+      - name: Release gate on the recorded Claude agents (no API calls)
+        if: hashFiles('examples/support_agent/recordings/candidate.jsonl') != ''
+        run: |
+          set +e
+          golive release examples/support_agent/golive.yml --out reports/release-candidate
+          echo "candidate: exit $?"
+          golive release examples/support_agent/golive.yml --candidate cassette:recordings/candidate_fixed.jsonl --out reports/release-fixed
+          echo "fixed candidate: exit $?"
+          set -e
+          cat reports/release-candidate/release.md reports/release-fixed/release.md >> "$GITHUB_STEP_SUMMARY"
       - name: Ablation against the naive agent
         run: golive ablate examples/refund_agent/golive.yml --agent agent:naive_agent --runs 1 --out reports/ablation
       - name: LLM judge example (runs only when the ANTHROPIC_API_KEY secret is set)

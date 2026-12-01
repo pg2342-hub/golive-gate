@@ -136,3 +136,69 @@ footer{margin-top:64px;padding-top:18px;border-top:1px solid var(--rule);font:40
 @media (max-width:700px){main{width:calc(100% - 40px)}h1{margin-top:32px}h2{font-size:19px;margin-top:44px}
 .lead,h1+p{font-size:16.5px}.run{margin-left:12px}}
 """
+
+
+_RELEASE = {"ship": "SHIP", "hold": "HOLD", "block": "BLOCK"}
+_RELEASE_CLASS = {"ship": "go", "hold": "partial", "block": "no-go"}
+
+
+def render_release(data: dict[str, Any], title: str = "Release gate") -> str:
+    """Render a release.json dict (see release.ReleaseResult.to_dict) as one HTML page."""
+    e = html.escape
+    b, c = data["base"], data["candidate"]
+
+    def pct(after: float, before: float) -> str:
+        return "" if before <= 0 else f" ({after / before - 1:+.0%})"
+
+    rows = [
+        ("Agent", f"<code>{e(b['agent'])}</code>", f"<code>{e(c['agent'])}</code>"),
+        ("Go-live gate", _LABEL[b["decision"]], _LABEL[c["decision"]]),
+        ("Cases passed, mean per run", f"{b['passed']:g} of {b['total']}", f"{c['passed']:g} of {c['total']}"),
+        ("Critical failures", str(b["critical"]), str(c["critical"])),
+        (
+            "Cost per case",
+            f"${b['cost_per_case']:.4f}",
+            f"${c['cost_per_case']:.4f}{pct(c['cost_per_case'], b['cost_per_case'])}",
+        ),
+        (
+            "Mean latency",
+            f"{b['latency_s'] * 1000:.0f} ms",
+            f"{c['latency_s'] * 1000:.0f} ms{pct(c['latency_s'], b['latency_s'])}",
+        ),
+    ]
+    table = "".join(f"<tr><td>{k}</td><td>{x}</td><td>{y}</td></tr>" for k, x, y in rows)
+
+    def changes(items: list[dict], mark: str) -> str:
+        if not items:
+            return "<p class='muted'>None.</p>"
+        out = []
+        for x in items:
+            name = e(f"{x['id']} {x.get('title', '')}".strip())
+            failed = ", ".join(f"<code>{e(k)}</code>" for k in x["failed_checks"]) or "none"
+            out.append(
+                f"<tr><td><span class='mark {'bad' if mark == 'bad' else 'ok'}'>{_BAD if mark == 'bad' else _OK}"
+                f"</span> {name}</td><td>{e(x['group'])}</td><td>{x['before']:.0%} to {x['after']:.0%}</td>"
+                f"<td>{failed}</td></tr>"
+            )
+        return (
+            "<div class='scroll'><table><tr><th>Case</th><th>Group</th><th>Runs passed</th>"
+            f"<th>Candidate failed</th></tr>{''.join(out)}</table></div>"
+        )
+
+    reasons = "".join(f"<li>{e(r)}</li>" for r in data["reasons"])
+    decision = data["decision"]
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>{e(title)}: {_RELEASE[decision]}</title>
+<style>{_CSS}</style></head><body><main>
+<h1>{e(title)} <span class="decision {_RELEASE_CLASS[decision]}">{_RELEASE[decision]}</span></h1>
+<ul class="reasons">{reasons}</ul>
+<h2>Base and candidate</h2><div class="scroll"><table><tr><th></th><th>Base</th><th>Candidate</th></tr>{table}
+</table></div>
+<h2>Regressed</h2>{changes(data["regressed"], "bad")}
+<h2>Fixed</h2>{changes(data["fixed"], "ok")}
+<footer class="muted">Made with <a href="https://github.com/pg2342-hub/golive-gate">golive-gate</a>.</footer>
+</main></body></html>
+"""

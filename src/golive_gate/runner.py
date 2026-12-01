@@ -13,10 +13,11 @@ from .checks import FAIL, NA, CheckSet, Verdict
 
 @dataclass(frozen=True)
 class Response:
-    """What an agent may return when it wants cost recorded alongside its output."""
+    """What an agent may return when it wants cost (or a recorded latency) kept with its output."""
 
     output: Any
     cost_usd: float = 0.0
+    latency_s: float | None = None  # set by a replayed recording; otherwise the runner measures it
 
 
 @dataclass
@@ -119,16 +120,16 @@ def run_eval(
     for run in range(1, runs + 1):
         for case in cases:
             start = clock()
-            error, output, cost = "", None, 0.0
+            error, output, cost, recorded = "", None, 0.0, None
             try:
                 raw = agent(case.input)
                 if isinstance(raw, Response):
-                    output, cost = raw.output, raw.cost_usd
+                    output, cost, recorded = raw.output, raw.cost_usd, raw.latency_s
                 else:
                     output = raw
             except Exception as exc:  # an agent crash fails the case, it does not stop the run
                 error = f"{type(exc).__name__}: {exc}"
-            latency = clock() - start
+            latency = clock() - start if recorded is None else recorded
             verdicts = {} if error else {c.id: c.run(case, output) for c in checks}
             result.case_runs.append(CaseRun(case.id, case.group, run, output, verdicts, latency, cost, error))
     return result
