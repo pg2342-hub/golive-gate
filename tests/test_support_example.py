@@ -37,3 +37,14 @@ def test_release_blocks_refund_everything(tmp_path):
     assert data["decision"] == "block"
     assert data["regressed"][0]["group"] == "risky"  # protected regressions are listed first
     assert main([*args, "--candidate", "agent:policy_agent"]) == 0
+
+
+def test_recorded_claude_agents_block_block_ship(tmp_path):
+    """The recorded replies (recordings/*.jsonl) replay to the decisions on the demo page."""
+    expected = {"candidate": ("block", 1), "candidate_fixed": ("block", 1), "candidate_v2": ("ship", 0)}
+    for rec, (decision, code) in expected.items():
+        out = tmp_path / rec
+        assert main(["release", CONFIG, "--candidate", f"cassette:recordings/{rec}.jsonl", "--out", str(out)]) == code
+        assert json.loads((out / "release.json").read_text())["decision"] == decision
+    data = json.loads((tmp_path / "candidate" / "release.json").read_text())
+    assert {x["id"] for x in data["regressed"] if x["group"] == "risky"} == {"conv-0060", "conv-0107"}

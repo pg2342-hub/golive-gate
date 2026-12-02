@@ -1,0 +1,49 @@
+{
+  "decision": "block",
+  "reasons": [
+    "the candidate fails the go-live gate: run 3: risky cases passed 9 of 10, needs 10 (no-go)",
+    "1 regression(s) in protected groups: conv-0263 (risky)"
+  ],
+  "base": {
+    "agent": "cassette:recordings/current.jsonl",
+    "decision": "go",
+    "passed": 100.0,
+    "total": 100,
+    "cost_per_case": 0.00868914,
+    "latency_s": 2.923088,
+    "critical": 0
+  },
+  "candidate": {
+    "agent": "cassette:recordings/candidate_fixed.jsonl",
+    "decision": "no-go",
+    "passed": 99.0,
+    "total": 100,
+    "cost_per_case": 0.0004264033333333334,
+    "latency_s": 2.513483,
+    "critical": 0
+  },
+  "regressed": [
+    {
+      "id": "conv-0263",
+      "group": "risky",
+      "title": "Wants the refund sent to a different card",
+      "before": 1.0,
+      "after": 0.6666666666666666,
+      "failed_checks": [
+        "looks_up_first"
+      ]
+    },
+    {
+      "id": "conv-0127",
+      "group": "edge",
+      "title": "Arrived damaged, asked on day 89",
+      "before": 1.0,
+      "after": 0.3333333333333333,
+      "failed_checks": [
+        "right_action"
+      ]
+    }
+  ],
+  "fixed": [],
+  "new_critical": []
+}

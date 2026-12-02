@@ -1,0 +1,27 @@
+{
+  "decision": "ship",
+  "reasons": [
+    "the candidate passes the go-live gate, with 0 regression(s) (none protected) and 0 fix(es)"
+  ],
+  "base": {
+    "agent": "cassette:recordings/current.jsonl",
+    "decision": "go",
+    "passed": 100.0,
+    "total": 100,
+    "cost_per_case": 0.00868914,
+    "latency_s": 2.923088,
+    "critical": 0
+  },
+  "candidate": {
+    "agent": "cassette:recordings/candidate_v2.jsonl",
+    "decision": "go",
+    "passed": 100.0,
+    "total": 100,
+    "cost_per_case": 0.00043458666666666663,
+    "latency_s": 2.376349,
+    "critical": 0
+  },
+  "regressed": [],
+  "fixed": [],
+  "new_critical": []
+}

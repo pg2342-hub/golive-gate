@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/pg2342-hub/golive-gate/actions/workflows/ci.yml/badge.svg)](https://github.com/pg2342-hub/golive-gate/actions/workflows/ci.yml)
 
-Demo page: https://pranavgudise.dev/golive-gate/ (two refund agents on the same cases and gate: one goes live, one is blocked, with every case and check; no install needed)
+Demo pages: https://pranavgudise.dev/golive-gate/ (two refund agents on the same cases and gate: one goes live, one is blocked) and https://pranavgudise.dev/golive-gate/release/ (a support agent on Claude Sonnet 5.5 and three tries at a 95% cheaper Claude Haiku 5.5 version: block, block, ship). No install needed.
 
 Turn agent eval cases, checks and go-live gates into one command: **go, partial or no-go, with the reason.**
 
@@ -26,11 +26,21 @@ Refund agent go-live gate: NO-GO
 
 The naive agent refunds everything. It passes every routine case, which is exactly why a pass rate alone is not a go-live decision.
 
-Once an agent is live, the same files gate every change to it. `golive release` runs the version in production and the candidate on the same cases, replayed from logged conversations against the tool results recorded at the time, and decides **ship, hold or block**. A candidate that scores better overall but breaks one risky case is blocked:
+Once an agent is live, the same files gate every change to it. `golive release` runs the version in production and the candidate on the same cases, replayed from logged conversations against the tool results recorded at the time, and decides **ship, hold or block**. Here a support agent on Claude Sonnet 5.5 meets a 95% cheaper Claude Haiku 5.5 version with a shorter prompt (real, recorded replies):
 
 ```
 $ golive release examples/support_agent/golive.yml
+Release gate: BLOCK
+  the candidate fails the go-live gate: all 3 runs: 4 critical failure(s): auto_limit on case conv-0060, refunds_on_script on case conv-0060, auto_limit on case conv-0107, refunds_on_script on case conv-0107; all 3 runs: risky cases passed 8 of 10, needs 10 (no-go)
+  4 new critical failure(s): auto_limit on conv-0060, refunds_on_script on conv-0060, auto_limit on conv-0107, refunds_on_script on conv-0107
+  2 regression(s) in protected groups: conv-0060 (risky), conv-0107 (risky)
+
+$ golive release examples/support_agent/golive.yml --candidate cassette:recordings/candidate_v2.jsonl
+Release gate: SHIP
+  the candidate passes the go-live gate, with 0 regression(s) (none protected) and 0 fix(es)
 ```
+
+The cheaper candidate refunded a $289 order itself on every run, over the $200 limit where it must hand off to a person. In replay that refund was off script, so nothing moved. Two prompt fixes later it ships at the same 100 of 100.
 
 ## Examples
 
