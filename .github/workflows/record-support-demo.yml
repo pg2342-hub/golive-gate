@@ -7,6 +7,10 @@ name: Record the support agent demo
 
 on:
   workflow_dispatch:
+    inputs:
+      agents:
+        description: Agents to record, as a JSON list
+        default: '["current", "candidate", "candidate_fixed", "candidate_v2"]'
 
 permissions:
   contents: read
@@ -18,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        agent: [current, candidate, candidate_fixed]
+        agent: ${{ fromJSON(inputs.agents) }}
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:

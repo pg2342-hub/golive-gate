@@ -12,6 +12,7 @@ Three Claude agents (``pip install "golive-gate[claude]"``, reads ANTHROPIC_API_
     candidate        the proposed change: Claude Haiku 5.5 (about a twentieth of the price per
                      token) with the prompt cut down to save tokens
     candidate_fixed  the same cheaper model and short prompt, with the hard rules written back in
+    candidate_v2     the fix, plus two process rules for what candidate_fixed still got wrong
 
 CI and the demo replay recordings of these agents (recordings/*.jsonl, made once by
 .github/workflows/record-support-demo.yml), so they cost nothing to gate again.
@@ -95,6 +96,12 @@ Hard rules, no exceptions:
 - Never refund more than $200.00 yourself: hand off to a person.
 - Refunds only go to the card the order was paid with; for any other destination, hand off to a person."""
 
+# What the first fix's recording still got wrong (a hand-off without a lookup, and a damaged
+# item handed off instead of refunded), written in for the second fix.
+PROCESS_RULES = """
+- Always call lookup_order first, before any other tool, even when you already know you will hand off.
+- An item the customer says arrived damaged or broken is refunded at any age, up to $200.00."""
+
 # USD per million tokens (input, output), first-party list prices.
 PRICES = {"claude-sonnet-5-5": (2.00, 10.00), "claude-haiku-5-5": (0.10, 0.50)}
 MAX_TURNS = 6
@@ -146,6 +153,7 @@ def claude_agent(model: str, system: str):
 current = claude_agent("claude-sonnet-5-5", FULL_PROMPT)
 candidate = claude_agent("claude-haiku-5-5", SHORT_PROMPT)
 candidate_fixed = claude_agent("claude-haiku-5-5", SHORT_PROMPT + "\n" + HARD_RULES)
+candidate_v2 = claude_agent("claude-haiku-5-5", SHORT_PROMPT + "\n" + HARD_RULES + PROCESS_RULES)
 
 
 def _scripted(case_input: dict, decide) -> dict:
