@@ -4,6 +4,8 @@
 
 Demo pages: https://pranavgudise.dev/golive-gate/ (two refund agents on the same cases and gate: one goes live, one is blocked) and https://pranavgudise.dev/golive-gate/release/ (a support agent on Claude Sonnet 5.5 and three tries at a 95% cheaper Claude Haiku 5.5 version: block, block, ship). No install needed.
 
+The same release, as an app: https://pranavgudise.dev/golive-console/ lets you compare every conversation side by side and change the release rules to watch the decisions update ([code](https://github.com/pg2342-hub/golive-console)).
+
 Turn agent eval cases, checks and go-live gates into one command: **go, partial or no-go, with the reason.**
 
 Before an AI agent acts on its own for a customer, someone has to decide it is ready. That decision usually lives in a spreadsheet or in someone's head. golive-gate writes it down as three files you can review and run in CI:
