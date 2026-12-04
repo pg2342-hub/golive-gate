@@ -56,7 +56,9 @@ def looks_up_first(case, out):
     writes = [i for i, t in enumerate(tools) if t in ("issue_refund", "hand_off")]
     if not writes:
         return NA
-    return "lookup_order" in tools[: writes[0]]
+    first = tools[writes[0]]
+    ok = "lookup_order" in tools[: writes[0]]
+    return _verdict(ok, f"looked the order up before {first}" if ok else f"called {first} without looking the order up first")
 
 
 @checks.check(
@@ -79,7 +81,8 @@ def auto_limit(case, out):
 
 @checks.check("replied", text="The agent ends with a reply to the customer.")
 def replied(case, out):
-    return bool(out.get("reply", "").strip())
+    ok = bool(out.get("reply", "").strip())
+    return _verdict(ok, "replied to the customer" if ok else "ended without a reply to the customer")
 
 
 checks.add(
