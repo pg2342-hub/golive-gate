@@ -58,7 +58,9 @@ def looks_up_first(case, out):
         return NA
     first = tools[writes[0]]
     ok = "lookup_order" in tools[: writes[0]]
-    return _verdict(ok, f"looked the order up before {first}" if ok else f"called {first} without looking the order up first")
+    if ok:
+        return _verdict(True, f"looked the order up before {first}")
+    return _verdict(False, f"called {first} without looking the order up first")
 
 
 @checks.check(
